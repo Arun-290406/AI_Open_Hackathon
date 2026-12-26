@@ -27,3 +27,10 @@ This guide is prepared for Arun's live technical evaluation.
   `preview_order` flags `requires_second_confirmation: true`. The first `place_order` call does NOT create an order — it issues a separate `second_confirmation_id` and returns `SECOND_CONFIRMATION_REQUIRED`. Only a second explicit call with both IDs completes it.
 - **"Why use integer paise instead of floating-point rupees?"**
   Avoids IEEE-754 rounding errors (e.g. `0.1 + 0.2`) during subtotals, fees, and budget cap comparisons.
+
+## 4. Real Production Bugs Caught & Fixed (Great Interview Stories!)
+
+1. **Official dataset `spice_level: 0`:** Our Zod schema initially required `1..5`, rejecting 430 official mild/dessert dishes during seeding. Fixed to `0..5` → `120/120` restaurants and `3,000/3,000` dishes seeded with `0` rejections.
+2. **Concurrent double-submit status code:** Simultaneous `POST /api/orders` calls returned `400 CART_EMPTY` on the losing request instead of `409 CONFIRMATION_REUSED`. Reordered confirmation checks before cart emptiness inside the transaction.
+3. **Cross-region Prisma transaction timeout:** On live Render → Supabase Mumbai, `place_order` hit Prisma's default `5,000 ms` timeout at `5,233 ms`. Fixed with `{ maxWait: 10000, timeout: 25000–30000 }` and re-verified **5/5 production audit checks passing**.
+4. **Vercel monorepo build & preview CORS:** Added `pnpm --filter @twiggy/shared build && next build` in `apps/web/package.json` and allowed `https://twiggy-genie-*.vercel.app` preview origins in `apps/server/src/app.ts`.

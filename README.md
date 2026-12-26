@@ -128,9 +128,10 @@ Executed against real `POST /api/eval/token` isolated users and the real Streama
 | Avg latency | **109 ms** |
 | Automated Vitest suite | **15 / 15 passed** |
 
-> Real edge cases caught and fixed during testing:
+> Real edge cases caught and fixed during testing & production audit:
 > 1. `prisma/seed.ts` rejected 430 official dessert/mild dishes because `spice_level` in the official dataset starts at `0`, not `1`. Updated Zod bounds to `0..5` and re-seeded all **120 restaurants / 3,000 dishes** with `0` rejections.
 > 2. Under concurrent double-submit `POST /api/orders`, the second request hit `400 CART_EMPTY` after the winning transaction cleared the cart. Reordered confirmation checks before cart emptiness in `placeOrder()` so replayed/concurrent duplicates reliably return `409 CONFIRMATION_REUSED`.
+> 3. Live production audit (`Render` → `Supabase ap-south-1`) caught Prisma's default `5,000 ms` interactive transaction timeout expiring at `5,233 ms` during `place_order`. Increased timeouts (`maxWait: 10000`, `timeout: 25000–30000`) and re-verified **5/5 live production checks passing** (including real MCP client lifecycle, SSE snapshot, replay/cross-user blocks, and `> ₹2,000` two-stage confirmation).
 
 ## Confirmation Security Protocol
 

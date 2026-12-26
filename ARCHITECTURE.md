@@ -39,3 +39,11 @@ LLMs are probabilistic and vulnerable to prompt injection or reasoning mistakes.
 ## 4. Restart-Safe Order Simulator & SSE
 
 Each placed order persists `nextAdvanceAt`. A periodic interval (plus immediate tick on server startup) finds overdue orders and advances them atomically inside a transaction (`updateMany({ where: { id, status: currentStatus } })`) so restarts or concurrent ticks never skip or duplicate events. Active SSE clients connected to `GET /api/orders/:orderId/events` receive an initial snapshot followed by live status updates.
+
+## 5. Production Deployment Topology
+
+- **Frontend:** Vercel (`https://twiggy-genie-rust-omega.vercel.app`, Root Directory `apps/web`, auto-builds `@twiggy/shared` first).
+- **Backend + `/mcp` + SSE:** Render (`https://twiggy-genie-server-td3w.onrender.com`).
+- **Database:** Supabase PostgreSQL (`ap-south-1`, Mumbai — Transaction Pooler `6543` for runtime `DATABASE_URL`, Session Pooler `5432` for `DIRECT_URL`).
+- **Cross-region resilience:** All Prisma interactive transactions set explicit `{ maxWait: 10000, timeout: 25000–30000 }` so multi-query atomic commits succeed reliably across Render ↔ Supabase latency.
+- **CORS:** Allowlist covers `CORS_ALLOWED_ORIGINS` plus `https://twiggy-genie-*.vercel.app` preview deployments.

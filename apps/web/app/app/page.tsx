@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowUp,
@@ -28,6 +29,8 @@ import {
   ShoppingBag,
   Sparkles,
   Trash2,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import {
@@ -93,27 +96,47 @@ interface ChatMessageItem {
   provider?: string;
 }
 
+function getMealContextIST(): { label: string; suggestion: string } {
+  const hourStr = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    hour12: false,
+  }).format(new Date());
+  const hour = Number(hourStr) % 24;
+  if (hour >= 5 && hour < 11) {
+    return { label: "Breakfast time in India", suggestion: "Light South Indian breakfast under ₹250" };
+  }
+  if (hour >= 11 && hour < 16) {
+    return { label: "Lunchtime picks", suggestion: "Quick lunch under ₹300 arriving fast" };
+  }
+  if (hour >= 16 && hour < 19) {
+    return { label: "Evening snacks", suggestion: "Crispy street food snacks under ₹200" };
+  }
+  return { label: "Dinner picks", suggestion: "Warm spicy dinner under ₹350" };
+}
+
 function getSuggestedPrompts(diet: Diet): string[] {
+  const meal = getMealContextIST();
   if (diet === "jain") {
     return [
+      meal.suggestion,
       "Get me a light Jain lunch under ₹300",
       "Something mild and Jain-friendly",
-      "Quick Jain dinner arriving in 30 min",
       "A dessert under ₹150",
     ];
   }
   if (diet === "veg" || diet === "eggetarian") {
     return [
       "Something spicy under ₹300, vegetarian, no peanuts",
-      "Get me a light Jain lunch",
-      "Paneer biryani for two",
+      meal.suggestion,
+      "Mujhe spicy veg food chahiye under 300",
       "A dessert under ₹150",
     ];
   }
   return [
     "Something spicy under ₹300, no peanuts",
     "Chicken biryani for two",
-    "Quick dinner arriving in 30 min",
+    meal.suggestion,
     "A dessert under ₹150",
   ];
 }
@@ -158,6 +181,7 @@ export default function GenieWorkspacePage() {
   const [addingDishId, setAddingDishId] = useState<string | null>(null);
   const [expandedTraceId, setExpandedTraceId] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
+  const [voiceReplyEnabled, setVoiceReplyEnabled] = useState(false);
   const [toast, setToast] = useState<{ type: "ok" | "error"; text: string } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -350,6 +374,16 @@ export default function GenieWorkspacePage() {
           provider: res.provider,
         },
       ]);
+
+      // Optional browser Speech Synthesis (speech-out) when user enables voice mode
+      if (voiceReplyEnabled && typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const plain = res.reply.replace(/[*_•]/g, "").slice(0, 260);
+        const utter = new SpeechSynthesisUtterance(plain);
+        utter.lang = "en-IN";
+        utter.rate = 1.02;
+        window.speechSynthesis.speak(utter);
+      }
     } catch (err) {
       showToast("error", err instanceof Error ? err.message : "Genie hit an error.");
       setMessages((prev) => [
@@ -860,7 +894,11 @@ export default function GenieWorkspacePage() {
               <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 max-w-3xl w-full mx-auto space-y-5">
                 {messages.length === 0 ? (
                   <div className="pt-8 space-y-6">
-                    <div>
+                    <div className="space-y-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFEFE8] text-[#FF5C35] text-[11px] font-semibold px-3 py-1">
+                        <Sparkles size={12} />
+                        {getMealContextIST().label}
+                      </span>
                       <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#111827]">
                         What&apos;s cooking, {profile.name.split(" ")[0]}?
                       </h1>
@@ -868,7 +906,7 @@ export default function GenieWorkspacePage() {
                         Tell me what you&apos;re craving today. I&apos;ll enforce your{" "}
                         <span className="font-medium text-[#111827]">{profile.diet}</span> diet
                         {profile.allergens.length > 0
-                          ? ` and avoid ${profile.allergens.join(", ")}`
+                          ? ` and avoid ${profile.allergens.map((a) => a.replace(/_/g, " ")).join(", ")}`
                           : ""}
                         .
                       </p>
@@ -998,6 +1036,24 @@ export default function GenieWorkspacePage() {
                     placeholder="Ask Genie anything..."
                     className="flex-1 bg-transparent text-sm text-[#111827] placeholder:text-[#9CA3AF] outline-none py-1.5"
                   />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (voiceReplyEnabled && typeof window !== "undefined" && "speechSynthesis" in window) {
+                        window.speechSynthesis.cancel();
+                      }
+                      setVoiceReplyEnabled((v) => !v);
+                    }}
+                    aria-label={voiceReplyEnabled ? "Mute voice replies" : "Enable voice replies"}
+                    title={voiceReplyEnabled ? "Voice replies on" : "Voice replies off"}
+                    className={`p-2 rounded-xl transition-colors cursor-pointer ${
+                      voiceReplyEnabled
+                        ? "bg-[#FFEFE8] text-[#FF5C35]"
+                        : "text-[#6B7280] hover:bg-[#FFF8F3] hover:text-[#111827]"
+                    }`}
+                  >
+                    {voiceReplyEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+                  </button>
                   <button
                     type="button"
                     onClick={handleVoiceToggle}
@@ -1504,9 +1560,21 @@ export default function GenieWorkspacePage() {
       )}
 
       {/* Smart Order Confirmation Modal */}
+      <AnimatePresence>
       {pendingPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl border border-[#EFE5DE]">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 8 }}
+            transition={{ type: "spring", stiffness: 360, damping: 28 }}
+            className="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl border border-[#EFE5DE]"
+          >
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-display font-bold text-xl text-[#111827]">
@@ -1576,9 +1644,10 @@ export default function GenieWorkspacePage() {
                 {confirmBusy ? "Confirming..." : "Confirm order"}
               </button>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* High-Value (>₹2,000) SECOND Confirmation Modal */}
       {highValueModal && (

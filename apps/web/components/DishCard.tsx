@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { Clock, Flame, ShieldCheck, Star } from "lucide-react";
 import type { SafeDishDTO } from "@twiggy/shared";
 import { formatINR, getDishImage } from "@/lib/api";
@@ -29,16 +30,23 @@ export function DishCard({
         : "text-rose-700 bg-rose-50";
 
   return (
-    <div className="bg-white rounded-2xl border border-[#EFE5DE] overflow-hidden shadow-[0_2px_10px_rgba(17,24,39,0.04)] hover:shadow-[0_6px_20px_rgba(17,24,39,0.08)] transition-shadow flex flex-col">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: "easeOut" }}
+      whileHover={{ y: -3 }}
+      className="group bg-white rounded-2xl border border-[#EFE5DE] overflow-hidden shadow-[0_2px_10px_rgba(17,24,39,0.04)] hover:shadow-[0_12px_28px_rgba(255,92,53,0.10)] hover:border-[#F5CFC0] transition-all flex flex-col"
+    >
       <div className="relative h-44 w-full bg-[#F7EEE8] overflow-hidden">
         <img
           src={imgSrc}
           alt={dish.name}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
           loading="lazy"
         />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent pointer-events-none" />
         <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-          <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${dietColor}`}>
+          <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shadow-xs ${dietColor}`}>
             {dietLabel}
           </span>
           {dish.spiceLevel >= 4 && (
@@ -87,15 +95,16 @@ export function DishCard({
             : "No listed allergens in dataset"}
         </div>
 
-        <button
+        <motion.button
+          whileTap={{ scale: 0.97 }}
           type="button"
           onClick={() => onAdd(dish)}
           disabled={adding || !dish.restaurantIsOpen}
-          className="mt-auto w-full rounded-xl bg-[#FF5C35] hover:bg-[#E94D28] active:scale-[0.99] disabled:opacity-50 text-white font-semibold text-sm py-2.5 transition-all cursor-pointer"
+          className="mt-auto w-full rounded-xl bg-[#FF5C35] hover:bg-[#E94D28] disabled:opacity-50 text-white font-semibold text-sm py-2.5 transition-colors shadow-sm shadow-[#FF5C35]/20 cursor-pointer"
         >
           {adding ? "Adding..." : dish.restaurantIsOpen ? "+ Add to cart" : "Closed"}
-        </button>
+        </motion.button>
       </div>
-    </div>
+    </motion.div>
   );
 }

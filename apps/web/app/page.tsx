@@ -101,8 +101,9 @@ export default function LandingPage() {
           </div>
 
           {/* Interactive-style Preview Card matching the Twiggy Genie Workspace */}
-          <div className="lg:col-span-6">
-            <div className="bg-white rounded-3xl border border-[#EFE5DE] shadow-[0_20px_50px_rgba(17,24,39,0.07)] overflow-hidden">
+          <div className="lg:col-span-6 relative">
+            <div className="pointer-events-none absolute -inset-4 bg-[radial-gradient(circle_at_top_right,rgba(255,92,53,0.14),transparent_65%)] rounded-[2rem]" />
+            <div className="relative bg-white rounded-3xl border border-[#EFE5DE] shadow-[0_24px_60px_rgba(17,24,39,0.09)] overflow-hidden transition-transform duration-500 hover:-translate-y-1">
               <div className="px-5 py-3.5 border-b border-[#F3E8E1] flex items-center justify-between bg-[#FFFCFA]">
                 <BrandLogo size="sm" showTagline={false} />
                 <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#16A34A]">

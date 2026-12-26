@@ -26,7 +26,7 @@ export function BrandLogo({
         <ChefHat size={iconSize} strokeWidth={2.2} />
       </div>
       <div className="leading-tight">
-        <div className={`font-display font-bold tracking-tight text-[#111827] ${wordSize}`}>
+        <div className={`font-display font-bold tracking-tight text-[#111827] whitespace-nowrap ${wordSize}`}>
           twiggy genie
         </div>
         {showTagline && (

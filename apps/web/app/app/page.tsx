@@ -93,21 +93,46 @@ interface ChatMessageItem {
   provider?: string;
 }
 
-const SUGGESTED_PROMPTS = [
-  "Something spicy under ₹300, vegetarian, no peanuts",
-  "Get me a light Jain lunch",
-  "Chicken biryani for two",
-  "A dessert under ₹150",
-];
+function getSuggestedPrompts(diet: Diet): string[] {
+  if (diet === "jain") {
+    return [
+      "Get me a light Jain lunch under ₹300",
+      "Something mild and Jain-friendly",
+      "Quick Jain dinner arriving in 30 min",
+      "A dessert under ₹150",
+    ];
+  }
+  if (diet === "veg" || diet === "eggetarian") {
+    return [
+      "Something spicy under ₹300, vegetarian, no peanuts",
+      "Get me a light Jain lunch",
+      "Paneer biryani for two",
+      "A dessert under ₹150",
+    ];
+  }
+  return [
+    "Something spicy under ₹300, no peanuts",
+    "Chicken biryani for two",
+    "Quick dinner arriving in 30 min",
+    "A dessert under ₹150",
+  ];
+}
 
 function renderSimpleMarkdown(text: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|_[^_]+_)/g);
   return parts.map((p, idx) => {
     if (p.startsWith("**") && p.endsWith("**")) {
       return (
         <strong key={idx} className="font-semibold text-[#111827]">
           {p.slice(2, -2)}
         </strong>
+      );
+    }
+    if (p.startsWith("_") && p.endsWith("_") && p.length > 2) {
+      return (
+        <em key={idx} className="italic text-[#6B7280] text-xs">
+          {p.slice(1, -1)}
+        </em>
       );
     }
     return <span key={idx}>{p}</span>;
@@ -587,25 +612,37 @@ export default function GenieWorkspacePage() {
     2,
   );
 
-  const CartSidebarContent = (
+  const renderCartContent = (showCloseButton = false) => (
     <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between pb-4 border-b border-[#F3E8E1]">
+      <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#F3E8E1]">
         <div className="flex items-center gap-2">
           <ShoppingBag size={18} className="text-[#FF5C35]" />
           <h2 className="font-display font-bold text-lg text-[#111827]">Your cart</h2>
         </div>
-        {cart && cart.itemCount > 0 && (
-          <button
-            type="button"
-            onClick={async () => {
-              const cleared = await apiFetch<CartDTO>("/api/cart", { method: "DELETE" });
-              setCart(cleared);
-            }}
-            className="text-xs text-[#6B7280] hover:text-rose-600 flex items-center gap-1 cursor-pointer"
-          >
-            <Trash2 size={12} /> Clear
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {cart && cart.itemCount > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                const cleared = await apiFetch<CartDTO>("/api/cart", { method: "DELETE" });
+                setCart(cleared);
+              }}
+              className="text-xs text-[#6B7280] hover:text-rose-600 flex items-center gap-1 cursor-pointer px-2 py-1 rounded-lg hover:bg-rose-50"
+            >
+              <Trash2 size={12} /> Clear
+            </button>
+          )}
+          {showCloseButton && (
+            <button
+              type="button"
+              onClick={() => setMobileCartOpen(false)}
+              className="p-1.5 rounded-lg text-[#6B7280] hover:text-[#111827] hover:bg-[#FFF8F3] cursor-pointer"
+              aria-label="Close cart"
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto py-4 space-y-3">
@@ -763,11 +800,11 @@ export default function GenieWorkspacePage() {
         </div>
       </header>
 
-      {/* Toast */}
+      {/* Toast (top-center so it never covers sidebar CTAs like Review order) */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50">
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
           <div
-            className={`rounded-xl px-4 py-2.5 text-xs font-semibold shadow-lg border ${
+            className={`rounded-full px-4 py-2 text-xs font-semibold shadow-lg border whitespace-nowrap ${
               toast.type === "ok"
                 ? "bg-[#111827] text-white border-[#111827]"
                 : "bg-rose-600 text-white border-rose-700"
@@ -838,7 +875,7 @@ export default function GenieWorkspacePage() {
                     </div>
 
                     <div className="grid sm:grid-cols-2 gap-3">
-                      {SUGGESTED_PROMPTS.map((prompt) => (
+                      {getSuggestedPrompts(profile.diet).map((prompt) => (
                         <button
                           key={prompt}
                           type="button"
@@ -958,7 +995,7 @@ export default function GenieWorkspacePage() {
                     type="text"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder="Ask Genie anything... (English or Hinglish)"
+                    placeholder="Ask Genie anything..."
                     className="flex-1 bg-transparent text-sm text-[#111827] placeholder:text-[#9CA3AF] outline-none py-1.5"
                   />
                   <button
@@ -999,8 +1036,8 @@ export default function GenieWorkspacePage() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-3">
-                <div className="relative flex-1 min-w-[200px]">
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <div className="relative flex-1 min-w-0">
                   <Search
                     size={16}
                     className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]"
@@ -1016,28 +1053,32 @@ export default function GenieWorkspacePage() {
                     className="w-full rounded-xl border border-[#E5D7CD] bg-white pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[#FF5C35]"
                   />
                 </div>
-                <select
-                  value={exploreCuisine}
-                  onChange={(e) => {
-                    setExploreCuisine(e.target.value);
-                    void loadExplore(exploreQuery, e.target.value);
-                  }}
-                  className="rounded-xl border border-[#E5D7CD] bg-white px-3.5 py-2.5 text-sm outline-none"
-                >
-                  <option value="">All cuisines</option>
-                  {OFFICIAL_CUISINES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => void loadExplore(exploreQuery, exploreCuisine)}
-                  className="rounded-xl bg-[#FF5C35] hover:bg-[#E94D28] text-white text-sm font-semibold px-5 py-2.5 cursor-pointer"
-                >
-                  Search
-                </button>
+                <div className="flex gap-2.5">
+                  <select
+                    value={exploreCuisine}
+                    onChange={(e) => {
+                      setExploreCuisine(e.target.value);
+                      void loadExplore(exploreQuery, e.target.value);
+                    }}
+                    className="flex-1 sm:flex-none rounded-xl border border-[#E5D7CD] bg-white px-3.5 py-2.5 text-sm outline-none"
+                  >
+                    <option value="">All cuisines</option>
+                    {OFFICIAL_CUISINES.filter(
+                      (c) => !(c === "Seafood" && (profile.diet === "veg" || profile.diet === "jain" || profile.diet === "eggetarian")),
+                    ).map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => void loadExplore(exploreQuery, exploreCuisine)}
+                    className="rounded-xl bg-[#FF5C35] hover:bg-[#E94D28] text-white text-sm font-semibold px-5 py-2.5 cursor-pointer whitespace-nowrap"
+                  >
+                    Search
+                  </button>
+                </div>
               </div>
 
               {exploreLoading ? (
@@ -1196,7 +1237,12 @@ export default function GenieWorkspacePage() {
                 </p>
               </div>
 
-              {!evalData || !evalData.available || !evalData.summary ? (
+              {evalData === null ? (
+                <div className="rounded-2xl bg-white border border-[#EFE5DE] p-10 flex items-center justify-center gap-2 text-sm text-[#6B7280]">
+                  <Loader2 size={16} className="animate-spin text-[#FF5C35]" />
+                  Loading latest evaluation results...
+                </div>
+              ) : !evalData.available || !evalData.summary ? (
                 <div className="rounded-2xl bg-white border border-[#EFE5DE] p-10 text-center text-sm text-[#6B7280]">
                   No evaluation run found yet. Run <code className="font-mono">pnpm eval</code> to
                   populate real results.
@@ -1399,7 +1445,7 @@ export default function GenieWorkspacePage() {
 
         {/* Right Live Cart Sidebar (Desktop) */}
         <aside className="hidden lg:block w-[320px] xl:w-[340px] shrink-0 border-l border-[#EFE5DE] bg-white p-5 h-[calc(100vh-64px)] sticky top-16">
-          {CartSidebarContent}
+          {renderCartContent(false)}
         </aside>
       </div>
 
@@ -1452,14 +1498,7 @@ export default function GenieWorkspacePage() {
         <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
           <div className="fixed inset-0 bg-black/40" onClick={() => setMobileCartOpen(false)} />
           <div className="relative bg-white w-full max-w-sm h-full p-5 shadow-xl">
-            <button
-              onClick={() => setMobileCartOpen(false)}
-              className="absolute top-4 right-4 p-1 rounded-lg hover:bg-[#FFF8F3]"
-              aria-label="Close cart"
-            >
-              <X size={18} />
-            </button>
-            {CartSidebarContent}
+            {renderCartContent(true)}
           </div>
         </div>
       )}
@@ -1480,6 +1519,7 @@ export default function GenieWorkspacePage() {
               <button
                 type="button"
                 onClick={() => setPendingPreview(null)}
+                aria-label="Close order confirmation"
                 className="p-1 text-[#6B7280] hover:text-[#111827] cursor-pointer"
               >
                 <X size={18} />

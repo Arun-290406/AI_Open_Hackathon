@@ -83,7 +83,7 @@ export function DishCard({
 
         <div className="text-[11px] text-[#6B7280]">
           {dish.allergens.length > 0
-            ? `Declared allergens: ${dish.allergens.join(", ")}`
+            ? `Declared allergens: ${dish.allergens.map((a) => a.replace(/_/g, " ")).join(", ")}`
             : "No listed allergens in dataset"}
         </div>
 

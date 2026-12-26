@@ -16,7 +16,7 @@ export default function LandingPage() {
     <div className="min-h-screen bg-[#FFF8F3] text-[#111827] flex flex-col">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-[#FFF8F3]/90 backdrop-blur-md border-b border-[#EFE5DE]">
-        <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 sm:px-5 h-16 flex items-center justify-between gap-2">
           <BrandLogo size="sm" showTagline={false} />
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#4B5563]">
             <a href="#features" className="hover:text-[#111827] transition-colors">
@@ -29,16 +29,16 @@ export default function LandingPage() {
               MCP Server
             </a>
           </nav>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               href="/login"
-              className="text-sm font-semibold text-[#111827] hover:text-[#FF5C35] transition-colors px-3 py-2"
+              className="text-xs sm:text-sm font-semibold text-[#111827] hover:text-[#FF5C35] transition-colors px-2 sm:px-3 py-2 whitespace-nowrap"
             >
               Sign in
             </Link>
             <Link
               href="/register"
-              className="rounded-xl bg-[#FF5C35] hover:bg-[#E94D28] text-white text-sm font-semibold px-4 py-2 transition-colors shadow-sm shadow-[#FF5C35]/20"
+              className="rounded-xl bg-[#FF5C35] hover:bg-[#E94D28] text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 transition-colors shadow-sm shadow-[#FF5C35]/20 whitespace-nowrap"
             >
               Start ordering
             </Link>

@@ -959,7 +959,7 @@ async function runDeterministicMcpRouter(params: {
   }
 
   const lines = recommendedDishes
-    .slice(0, 3)
+    .slice(0, 4)
     .map(
       (d) =>
         `• **${d.name}** (${d.restaurantName}) — **${formatINR(d.pricePaise)}** · ~${d.etaMinutes} min · Spice ${d.spiceLevel}/5`,

@@ -56,10 +56,18 @@ npx tsx prisma/seed.ts
 pnpm dev
 ```
 
-### Production PostgreSQL (Neon) Setup
+### Production PostgreSQL (Supabase) Setup
+
+In **Supabase → Connect → ORMs → Prisma**, copy both URIs into `.env` / Render:
+
+```env
+DATABASE_URL="postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true"
+DIRECT_URL="postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres"
+```
+
+Then push the schema and seed all 120 restaurants and 3,000 dishes:
 
 ```bash
-# Set DATABASE_URL and DIRECT_URL to your Neon Postgres connection strings in .env
 npx prisma generate --schema=prisma/schema.prisma
 npx prisma db push --schema=prisma/schema.prisma
 npx tsx prisma/seed.ts

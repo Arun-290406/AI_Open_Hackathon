@@ -73,10 +73,19 @@ npx prisma db push --schema=prisma/schema.prisma
 npx tsx prisma/seed.ts
 ```
 
+## Live Deployment URLs
+
+- **Frontend (Vercel):** https://twiggy-genie-rust-omega.vercel.app
+- **Backend API (Render):** https://twiggy-genie-server-td3w.onrender.com
+- **Health Check:** https://twiggy-genie-server-td3w.onrender.com/api/health
+- **Remote MCP Endpoint (Streamable HTTP):** `https://twiggy-genie-server-td3w.onrender.com/mcp`
+- **Database:** Supabase PostgreSQL (`ap-south-1`, Mumbai — 120 restaurants, 3,000 dishes seeded)
+- **GitHub Repository:** https://github.com/Arun-290406/AI_Open_Hackathon
+
 ## Official Evaluation Token Endpoint
 
 ```bash
-curl -X POST "$BASE_URL/api/eval/token" \
+curl -X POST "https://twiggy-genie-server-td3w.onrender.com/api/eval/token" \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanuts"],"city":"Bangalore","budget":500}'
 ```

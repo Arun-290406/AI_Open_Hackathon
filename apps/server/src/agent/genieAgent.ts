@@ -1029,6 +1029,8 @@ async function runGroqToolLoop(params: {
     });
 
     if (!resp.ok) {
+      const errBody = await resp.text().catch(() => "");
+      console.error(`[gemini] HTTP ${resp.status}:`, errBody.slice(0, 300));
       const fallback = await runDeterministicMcpRouter(params);
       return { ...fallback, promptTokens, completionTokens, tokenUsageAvailable: promptTokens > 0 };
     }
@@ -1133,6 +1135,33 @@ async function runGroqToolLoop(params: {
   };
 }
 
+function sanitizeSchemaForGemini(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== "object") return { type: "OBJECT", properties: {} };
+  const node = raw as Record<string, unknown>;
+  const rawType = typeof node.type === "string" ? node.type.toUpperCase() : "OBJECT";
+  const out: Record<string, unknown> = { type: rawType };
+  if (typeof node.description === "string") out.description = node.description;
+  if (Array.isArray(node.enum)) out.enum = node.enum;
+  if (rawType === "ARRAY" && node.items) {
+    out.items = sanitizeSchemaForGemini(node.items);
+  }
+  if (rawType === "OBJECT") {
+    const props = (node.properties && typeof node.properties === "object")
+      ? (node.properties as Record<string, unknown>)
+      : {};
+    const cleanProps: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(props)) {
+      cleanProps[k] = sanitizeSchemaForGemini(v);
+    }
+    out.properties = cleanProps;
+    if (Array.isArray(node.required)) {
+      const req = node.required.filter((r) => typeof r === "string" && r in cleanProps);
+      if (req.length > 0) out.required = req;
+    }
+  }
+  return out;
+}
+
 async function runGeminiToolLoop(params: {
   mcpClient: Client;
   profile: Awaited<ReturnType<typeof getUserProfile>>;
@@ -1146,15 +1175,11 @@ async function runGeminiToolLoop(params: {
   const toolsRes = await mcpClient.listTools();
 
   const geminiFunctionDeclarations = toolsRes.tools.map((t) => {
-    const schema = (t.inputSchema ?? { type: "object", properties: {} }) as Record<string, unknown>;
-    return {
-      name: t.name,
-      description: t.description ?? "",
-      parameters: {
-        type: "OBJECT",
-        properties: schema.properties ?? {},
-      },
-    };
+    const schema = sanitizeSchemaForGemini(t.inputSchema);
+    const props = (schema.properties ?? {}) as Record<string, unknown>;
+    return Object.keys(props).length > 0
+      ? { name: t.name, description: t.description ?? "", parameters: schema }
+      : { name: t.name, description: t.description ?? "" };
   });
 
   const contents: Array<Record<string, unknown>> = [
@@ -1182,6 +1207,8 @@ async function runGeminiToolLoop(params: {
     });
 
     if (!resp.ok) {
+      const errBody = await resp.text().catch(() => "");
+      console.error(`[gemini] HTTP ${resp.status}:`, errBody.slice(0, 300));
       const fallback = await runDeterministicMcpRouter(params);
       return { ...fallback, promptTokens, completionTokens, tokenUsageAvailable: promptTokens > 0 };
     }

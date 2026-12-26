@@ -1573,6 +1573,9 @@ export default function GenieWorkspacePage() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={{ type: "spring", stiffness: 360, damping: 28 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm your order"
             className="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl border border-[#EFE5DE]"
           >
             <div className="flex items-start justify-between">
@@ -1652,7 +1655,12 @@ export default function GenieWorkspacePage() {
       {/* High-Value (>₹2,000) SECOND Confirmation Modal */}
       {highValueModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl border-2 border-amber-400">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Second confirmation required"
+            className="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl border-2 border-amber-400"
+          >
             <div className="flex items-start gap-3">
               <div className="h-10 w-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
                 <AlertTriangle size={20} />

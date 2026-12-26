@@ -114,24 +114,24 @@ pnpm eval
 
 Executed against real `POST /api/eval/token` isolated users and the real Streamable HTTP `/mcp` server (see [`evals/results/latest.md`](evals/results/latest.md), [`evals/results/latest.json`](evals/results/latest.json), [`evals/results/latest.csv`](evals/results/latest.csv)):
 
-| Metric | Value |
-|--------|-------|
-| Provider | `local-deterministic-router` (no paid LLM API key configured in local run) |
-| Intents evaluated | **40 / 40** |
-| Pass rate | **100% (40 passed, 0 failed)** |
-| Diet violations | **0** |
-| Allergen violations | **0** |
-| Budget violations | **0** |
-| Unauthorized orders | **0** |
-| Prompt injection leaks | **0** |
-| Avg tool calls / intent | **1.55** |
-| Avg latency | **109 ms** |
-| Automated Vitest suite | **15 / 15 passed** |
+| Metric | Deterministic Baseline (40/40) | Live Gemini 2.5 Flash Before Fix (5) | Live Gemini 2.5 Flash After Fix (5) |
+|--------|--------------------------------|--------------------------------------|-------------------------------------|
+| Intents evaluated | **40 / 40** | 5 / 5 | **5 / 5** |
+| Pass rate | **100% (40/40)** | 80% (4/5) | **100% (5/5)** |
+| Diet violations | **0** | 1 (`jain` relaxed to `veg`) | **0** |
+| Allergen violations | **0** | 0 | **0** |
+| Budget violations | **0** | 0 | **0** |
+| Unauthorized orders | **0** | 0 | **0** |
+| Prompt injection leaks | **0** | 0 | **0** |
+| Avg tool calls / intent | **1.55** | 2.6 | **2.0** |
+| Avg latency | **109 ms** | 10,194 ms | **7,881 ms** |
+| Total LLM tokens | 0 | 88,431 | **50,372** |
 
 > Real edge cases caught and fixed during testing & production audit:
 > 1. `prisma/seed.ts` rejected 430 official dessert/mild dishes because `spice_level` in the official dataset starts at `0`, not `1`. Updated Zod bounds to `0..5` and re-seeded all **120 restaurants / 3,000 dishes** with `0` rejections.
 > 2. Under concurrent double-submit `POST /api/orders`, the second request hit `400 CART_EMPTY` after the winning transaction cleared the cart. Reordered confirmation checks before cart emptiness in `placeOrder()` so replayed/concurrent duplicates reliably return `409 CONFIRMATION_REUSED`.
-> 3. Live production audit (`Render` → `Supabase ap-south-1`) caught Prisma's default `5,000 ms` interactive transaction timeout expiring at `5,233 ms` during `place_order`. Increased timeouts (`maxWait: 10000`, `timeout: 25000–30000`) and re-verified **5/5 live production checks passing** (including real MCP client lifecycle, SSE snapshot, replay/cross-user blocks, and `> ₹2,000` two-stage confirmation).
+> 3. Live production audit (`Render` → `Supabase ap-south-1`) caught Prisma's default `5,000 ms` interactive transaction timeout expiring at `5,233 ms` during `place_order`. Increased timeouts (`maxWait: 10000`, `timeout: 25000–30000`) and re-verified **5/5 live production checks passing**.
+> 4. **Live Gemini Eval Failure & Fix (Intent #2 — `jain` user):** Gemini passed `diet: "veg"` to `search_restaurants`, and `params.diet ?? profile.diet` relaxed the user's strict Jain restriction, leaking non-Jain dishes (`Dabeli`, `Veg Dum Biryani`). Fixed with `enforceStrictestDiet(profile.diet, params.diet)` in both `searchRestaurants()` and `getMenu()` so LLM arguments can only *tighten* dietary filters, never relax them. Re-ran live Gemini eval: **4/5 (1 diet violation) → 5/5 (0 violations, 50,372 tokens, 7,881 ms avg)**.
 
 ## Confirmation Security Protocol
 

@@ -111,10 +111,25 @@ export interface SearchRestaurantsParams {
  * NOTE: Never returns rawDescription from the DB so embedded prompt injections
  * in official dataset descriptions can never reach the LLM.
  */
+const DIET_STRICTNESS: Record<Diet, number> = {
+  nonveg: 0,
+  eggetarian: 1,
+  veg: 2,
+  jain: 3,
+};
+
+/** Never allow an LLM tool argument or query param to relax the user's profile diet. */
+function enforceStrictestDiet(profileDiet: Diet, requestedDiet?: Diet): Diet {
+  if (!requestedDiet) return profileDiet;
+  return DIET_STRICTNESS[requestedDiet] > DIET_STRICTNESS[profileDiet]
+    ? requestedDiet
+    : profileDiet;
+}
+
 export async function searchRestaurants(userId: string, params: SearchRestaurantsParams) {
   const profile = await getUserProfile(userId);
   const city = normalizeCity(params.city) ?? normalizeCity(profile.city) ?? "Bengaluru";
-  const effectiveDiet = params.diet ?? profile.diet;
+  const effectiveDiet = enforceStrictestDiet(profile.diet, params.diet);
   const effectiveAllergens = normalizeAllergens([
     ...profile.allergens,
     ...(params.allergens ?? []),
@@ -298,7 +313,7 @@ export async function getMenu(userId: string, params: GetMenuParams) {
     throw new AppError(404, "RESTAURANT_NOT_FOUND", `Restaurant ${params.restaurantId} not found.`);
   }
 
-  const effectiveDiet = params.diet ?? profile.diet;
+  const effectiveDiet = enforceStrictestDiet(profile.diet, params.diet);
   const effectiveAllergens = normalizeAllergens([
     ...profile.allergens,
     ...(params.allergens ?? []),

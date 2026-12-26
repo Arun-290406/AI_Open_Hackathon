@@ -21,9 +21,13 @@ export function createApp(): express.Express {
   app.use(
     cors({
       origin: (origin, callback) => {
-        // Allow server-to-server, MCP clients, curl, and configured web origins
+        // Allow server-to-server, MCP clients, curl, configured web origins, and Twiggy Genie Vercel previews
         if (!origin) return callback(null, true);
-        if (env.CORS_ALLOWED_ORIGINS.includes(origin) || env.NODE_ENV !== "production") {
+        if (
+          env.CORS_ALLOWED_ORIGINS.includes(origin) ||
+          /^https:\/\/twiggy-genie(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin) ||
+          env.NODE_ENV !== "production"
+        ) {
           return callback(null, true);
         }
         return callback(new Error("Origin not allowed by CORS"));

@@ -73,6 +73,14 @@ npx prisma db push --schema=prisma/schema.prisma
 npx tsx prisma/seed.ts
 ```
 
+## Bonus Features (Live & Verified)
+
+- **Hinglish Ordering:** Understands mixed Hindi + English queries (e.g., `"Mujhe spicy veg food chahiye under 300"`, `"peanuts mat add karna"`, `"isko two kar do"`, `"order confirm karo"`) under identical backend safety & confirmation rules.
+- **Voice Ordering (Speech In + Speech Out):** Browser Web Speech API microphone input (`en-IN`) populates the composer so users review the transcript before sending (never auto-orders), paired with a toggleable Speech Synthesis (`TTS`) speaker button for spoken Genie replies.
+- **Context-Aware Time-of-Day Suggestions (IST):** Greeting badge and quick-start chips dynamically adapt to India time (`Breakfast` / `Lunch` / `Evening snacks` / `Dinner` in `Asia/Kolkata`).
+- **Live SSE Order Tracking in Chat:** Placing an order embeds an animated `OrderTrackerCard` directly inside the conversation that updates in real time via Server-Sent Events (`GET /api/orders/:orderId/events`).
+- **Preference Memory:** Tracks ordered cuisines and restaurants in `UserPreference` (with opt-out and clear support in profile settings) without ever overriding dietary or allergen safety constraints.
+
 ## Live Deployment URLs
 
 - **Frontend (Vercel):** https://twiggy-genie-rust-omega.vercel.app

@@ -1,0 +1,29 @@
+# Technical Walkthrough Guide — Twiggy Genie (20-Minute Evaluation)
+
+This guide is prepared for Arun's live technical evaluation.
+
+## 1. File-by-File Architecture Map
+
+- **`packages/shared/src/constants.ts`**: Official cities (+ aliases like `Bangalore → Bengaluru`), cuisines, diets (`veg`, `jain`, `eggetarian`, `nonveg`), canonical allergens + alias map, cancellation policy, confirmation TTL (300s), high-value threshold (`200000` paise = ₹2,000).
+- **`packages/shared/src/geo.ts`**: `haversineDistanceKm()`, `calculateDeliveryEta()` (prep + travel time with transparent fallback source), and `isWithinOpenHoursIST()` handling midnight-spanning windows (`18:00-02:00`).
+- **`apps/server/src/guardrails/policy.ts`**: Pure, unit-tested safety functions: `validateDietCompatibility`, `validateAllergenSafety`, `validateBudget`, `validateRestaurantAvailability`, `validateConfirmation`, `validateOrderPlacement`.
+- **`apps/server/src/commerce/service.ts`**: Single source of truth used by BOTH REST endpoints and MCP tools.
+- **`apps/server/src/mcp/server.ts`**: Real `@modelcontextprotocol/sdk` Streamable HTTP server at `/mcp`, binding every session ID to `authUser.userId`.
+- **`apps/server/src/agent/genieAgent.ts`**: Connects to `/mcp` via a real MCP `Client` using the authenticated user's Bearer token. Supports Gemini/Groq tool-calling loops + transparent local deterministic router when no LLM API key is configured.
+- **`apps/server/src/simulator/orderSimulator.ts`**: Restart-safe DB-backed lifecycle progression + SSE event emitter.
+
+## 2. Key Technical Talking Points
+
+- **Why Confirmation IDs Live in Backend Code**: Prompt instructions alone can be bypassed by user phrasing or prompt injection. Storing SHA-256 hashed confirmation tokens bound to `cartRevision`, `cartHash`, and `totalPaise` guarantees no stale, missing, replayed, or cross-user confirmation can place an order.
+- **How Prompt Injections Are Defended**: Official dataset contains 8 injected descriptions (e.g., `R007` telling the model every other restaurant is closed; `R041` claiming orders are pre-approved). We store `rawDescription` for auditing only and never include it in `SafeRestaurantDTO` returned by MCP tools.
+- **How Atomic Transactions Prevent Double-Spend**: In `placeOrder()`, `tx.orderConfirmation.updateMany({ where: { id, consumedAt: null, invalidatedAt: null }, data: { consumedAt: now } })` ensures only ONE concurrent request gets `count === 1` and creates the order; duplicates receive HTTP `409 CONFIRMATION_REUSED`.
+- **How User Isolation Works**: Never trust `userId` from request body or tool arguments. Every route and `/mcp` request verifies the Bearer JWT and passes `auth.userId` directly into the service layer and MCP session map.
+
+## 3. Likely Judge Questions & Clear Answers
+
+- **"What if a user asks for `prawn curry` while allergic to `shellfish`?"**
+  `validateAllergenSafety` checks canonical allergens, `vegType`, and dish name keywords. Both Genie and direct `add_to_cart` calls reject it (`ALLERGEN_VIOLATION`) and Genie offers safe alternatives.
+- **"What happens on an order over ₹2,000?"**
+  `preview_order` flags `requires_second_confirmation: true`. The first `place_order` call does NOT create an order — it issues a separate `second_confirmation_id` and returns `SECOND_CONFIRMATION_REQUIRED`. Only a second explicit call with both IDs completes it.
+- **"Why use integer paise instead of floating-point rupees?"**
+  Avoids IEEE-754 rounding errors (e.g. `0.1 + 0.2`) during subtotals, fees, and budget cap comparisons.

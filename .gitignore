@@ -1,0 +1,17 @@
+node_modules
+.next
+dist
+build
+coverage
+.env
+.env.local
+.env.*.local
+prisma/dev.db
+prisma/dev.db-journal
+*.db
+*.log
+evals/results/tmp-*
+playwright-report
+test-results
+.turbo
+.DS_Store

@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+:root {
+  --bg-cream: #FFF8F3;
+  --surface: #FFFFFF;
+  --brand-orange: #FF5C35;
+  --brand-orange-hover: #E94D28;
+  --brand-orange-soft: #FFEFE8;
+  --ink: #111827;
+  --ink-muted: #6B7280;
+  --border-warm: #EFE5DE;
+  --success: #16A34A;
+  --success-soft: #ECFDF5;
+}
+
+html,
+body {
+  background-color: var(--bg-cream);
+  color: var(--ink);
+  font-family: var(--font-inter), Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+/* Smooth subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #e5d7cd;
+  border-radius: 999px;
+}

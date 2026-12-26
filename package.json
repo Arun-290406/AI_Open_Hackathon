@@ -1,0 +1,35 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Twiggy Genie — AI-powered food ordering platform with Commerce API, remote Streamable HTTP MCP server, and conversational Genie web app.",
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @twiggy/server --filter @twiggy/web dev",
+    "dev:server": "pnpm --filter @twiggy/server dev",
+    "dev:web": "pnpm --filter @twiggy/web dev",
+    "build": "pnpm --filter @twiggy/shared build && pnpm --filter @twiggy/server build && pnpm --filter @twiggy/web build",
+    "build:shared": "pnpm --filter @twiggy/shared build",
+    "build:server": "pnpm --filter @twiggy/server build",
+    "build:web": "pnpm --filter @twiggy/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @twiggy/server test",
+    "test:e2e": "pnpm --filter @twiggy/web test:e2e",
+    "eval": "pnpm --filter @twiggy/server eval",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts"
+  },
+  "devDependencies": {
+    "prisma": "^6.16.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.16.0"
+  }
+}

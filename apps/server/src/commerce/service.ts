@@ -665,7 +665,7 @@ export async function addToCart(
       where: { cartId: cart.id, consumedAt: null, invalidatedAt: null },
       data: { invalidatedAt: new Date() },
     });
-  });
+  }, { maxWait: 10000, timeout: 25000 });
 
   return viewCart(userId);
 }
@@ -730,7 +730,7 @@ export async function updateCartItemQuantity(
       where: { cartId: cart.id, consumedAt: null, invalidatedAt: null },
       data: { invalidatedAt: new Date() },
     });
-  });
+  }, { maxWait: 10000, timeout: 25000 });
 
   return viewCart(userId);
 }
@@ -751,7 +751,7 @@ export async function clearCart(userId: string): Promise<CartDTO> {
       where: { cartId: cart.id, consumedAt: null, invalidatedAt: null },
       data: { invalidatedAt: new Date() },
     });
-  });
+  }, { maxWait: 10000, timeout: 25000 });
   return viewCart(userId);
 }
 
@@ -1190,7 +1190,7 @@ export async function placeOrder(
       status: "PLACED" as const,
       order: formatOrderDTO(order),
     };
-  });
+  }, { maxWait: 10000, timeout: 30000 });
 
   if (result.status === "PLACED" && result.order) {
     orderSimulator.emitOrderUpdate({
@@ -1338,7 +1338,7 @@ export async function cancelOrder(
       where: { id: orderId },
       include: { restaurant: true, items: true, events: { orderBy: { createdAt: "asc" } } },
     });
-  });
+  }, { maxWait: 10000, timeout: 25000 });
 
   orderSimulator.emitOrderUpdate({
     orderId: updatedOrder.id,

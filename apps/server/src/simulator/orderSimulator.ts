@@ -89,7 +89,7 @@ class OrderSimulator extends EventEmitter {
             },
           });
           return evt;
-        });
+        }, { maxWait: 5000, timeout: 15000 });
 
         if (updated) {
           this.emitOrderUpdate({
